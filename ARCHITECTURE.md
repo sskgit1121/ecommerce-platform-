@@ -190,13 +190,13 @@ Register a user. First registrant in a tenant becomes `ROLE_TENANT_ADMIN`.
 - `409` username already exists in tenant
 
 ### `POST /api/v1/auth/login/mock` — HS256 token
-**Query params:** `username`, `tenantId`, `password` (all required).
+**Body (`LoginRequest`):** `username`, `tenantId`, `password` (all required, JSON body — credentials are never accepted in the URL).
 
 - `200` → `AuthResponse` with HS256 JWT (claims: `sub`, `tenant_id`, `roles[]`, `permissions[]`)
-- `400` missing params · `401` invalid credentials
+- `400` missing/malformed body or fields · `401` invalid credentials
 
 ### `POST /api/v1/auth/login/asymmetric` — RS256 token
-Same params/contract as `/login/mock`, returns an RS256 JWT signed by the service keypair.
+Same body/contract as `/login/mock`, returns an RS256 JWT signed by the service keypair.
 
 ### `GET /api/v1/auth/certs`
 Returns the public JWK Set wrapped in `ApiResponse` (informational).

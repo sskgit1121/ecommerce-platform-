@@ -1,6 +1,15 @@
 server:
   port: ${PORT:${SERVER_PORT:8080}}
   shutdown: graceful
+  ssl:
+    # TLS termination at the edge — encrypts client→gateway traffic.
+    # Self-signed dev cert; replace key-store/key-store-password with a real
+    # cert (Let's Encrypt / internal CA) in production via env vars.
+    enabled: ${GATEWAY_SSL_ENABLED:true}
+    key-store: classpath:gateway-keystore.p12
+    key-store-type: PKCS12
+    key-store-password: ${GATEWAY_SSL_KEYSTORE_PASSWORD:changeit}
+    key-alias: gateway
 
 spring:
   application:

@@ -1,18 +1,17 @@
 package com.ssk.auth.controller;
 
 import com.ssk.auth.dto.AuthResponse;
+import com.ssk.auth.dto.LoginRequest;
 import com.ssk.auth.dto.RegisterRequest;
 import com.ssk.auth.service.AuthService;
 import com.ssk.dto.ApiResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -36,21 +35,15 @@ public class AuthController {
     }
 
     @PostMapping("/login/mock")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(
-            @RequestParam("username") @NotBlank(message = "username is required") String username,
-            @RequestParam("tenantId") @NotBlank(message = "tenantId is required") String tenantId,
-            @RequestParam("password") @NotBlank(message = "password is required") String password) {
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(ApiResponse.ok("Login successful",
-                authService.login(username, tenantId, password, false)));
+                authService.login(request.username(), request.tenantId(), request.password(), false)));
     }
 
     @PostMapping("/login/asymmetric")
-    public ResponseEntity<ApiResponse<AuthResponse>> loginAsymmetric(
-            @RequestParam("username") @NotBlank(message = "username is required") String username,
-            @RequestParam("tenantId") @NotBlank(message = "tenantId is required") String tenantId,
-            @RequestParam("password") @NotBlank(message = "password is required") String password) {
+    public ResponseEntity<ApiResponse<AuthResponse>> loginAsymmetric(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(ApiResponse.ok("Login successful",
-                authService.login(username, tenantId, password, true)));
+                authService.login(request.username(), request.tenantId(), request.password(), true)));
     }
 
     @GetMapping("/certs")

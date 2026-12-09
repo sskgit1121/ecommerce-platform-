@@ -29,15 +29,18 @@ key → 403/400.
 **Body:** `RegisterRequest { username, tenantId, password, inviteKey, role? }`
 **Responses:** `201` → `AuthResponse { username, tenantId, roles[], permissions[], tokenType, accessToken }` · `400` validation · `403` bad invite key · `409` user exists
 
-### `POST /api/v1/auth/login/mock?username=&tenantId=&password=` — public
+### `POST /api/v1/auth/login/mock` — public
 **Aim:** dev/symmetric login — issues an HS256 JWT.
-**Enforces:** `@NotBlank` on all params; BCrypt password check; tenant must
-match the user's tenant.
-**Responses:** `200` → `AuthResponse` (with `accessToken`) · `400` missing param · `401` bad credentials
+**Enforces:** `@Valid @RequestBody` — credentials travel in the JSON **body**,
+never the URL (query-string passwords leak into logs/history). BCrypt password
+check; tenant must match the user's tenant.
+**Body:** `LoginRequest { username, tenantId, password }`
+**Responses:** `200` → `AuthResponse` (with `accessToken`) · `400` missing/malformed body or fields · `401` bad credentials
 
-### `POST /api/v1/auth/login/asymmetric?username=&tenantId=&password=` — public
+### `POST /api/v1/auth/login/asymmetric` — public
 **Aim:** production-style login — issues an RS256 JWT signed by the service key.
 **Enforces:** same as `/login/mock`.
+**Body:** `LoginRequest { username, tenantId, password }`
 **Responses:** `200` → `AuthResponse` · `400` · `401`
 
 ### `GET /api/v1/auth/certs` — public

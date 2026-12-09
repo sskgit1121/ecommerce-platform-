@@ -122,6 +122,17 @@ Format: **Decision → Problem → Why this → Why not the alternatives.**
   infra (Istio/Linkerd) for current needs; the shared-secret token gives 80% of
   the benefit now.
 
+### TLS termination at the gateway (implemented)
+- **Problem:** all traffic was plain HTTP — JWTs, credentials, and customer
+  PII traveled cleartext.
+- **Why gateway-level TLS:** one `server.ssl.*` config encrypts client→edge
+  traffic (the hop that crosses untrusted networks). Self-signed PKCS12 dev
+  cert bundled; `GATEWAY_SSL_*` env vars swap in a real cert for prod.
+- **Honest scope:** gateway→service hops remain HTTP inside the cluster
+  boundary — that's the mTLS/service-mesh item deferred above. Login
+  credentials also moved from URL query params to a JSON body so passwords
+  never appear in access logs.
+
 ## 5. Consistency & Resilience
 
 ### Saga + compensation (not 2PC, not outbox yet)
