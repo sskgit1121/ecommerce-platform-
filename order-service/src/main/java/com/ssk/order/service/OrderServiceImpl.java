@@ -84,7 +84,7 @@ public class OrderServiceImpl implements OrderService {
             throw new NotFoundException("Product code " + request.productId() + " does not exist in catalog.");
         }
 
-        ApiResponse<Boolean> stockWrapper = inventoryClient.isInStock(request.skuCode(), request.quantity());
+        ApiResponse<Boolean> stockWrapper = inventoryClient.isInventoryAvailable(request.skuCode(), request.quantity());
         boolean inStock = stockWrapper != null && stockWrapper.data() != null
                 && Boolean.TRUE.equals(stockWrapper.data().result());
         if (!inStock) {
@@ -97,7 +97,7 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal totalPrice = applyDiscount(subtotal, discountPercent);
 
         // Deduct inventory and process payment with Saga compensation if payment fails.
-        inventoryClient.deductStock(request.skuCode(), request.quantity());
+        inventoryClient.deductInventory(request.skuCode(), request.quantity());
         try {
             paymentClient.processPayment(new PaymentClient.PaymentPayload(
                     orderNumber,
@@ -187,9 +187,9 @@ public class OrderServiceImpl implements OrderService {
 
     private void compensateInventory(String skuCode, int quantity) {
         try {
-            inventoryClient.restoreStock(skuCode, quantity);
+            inventoryClient.restoreInventory(skuCode, quantity);
         } catch (Exception ex) {
-            log.error("Failed to compensate inventory for SKU {} qty {}", skuCode, quantity, ex);
+            log.error("Failed to compensate inventory for SKU {} quantity {}", skuCode, quantity, ex);
         }
     }
 

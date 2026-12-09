@@ -21,11 +21,11 @@ import java.util.Map;
 @RestController
 @Validated
 @RequestMapping("/api/v1/auth")
-public class MockAuthController {
+public class AuthController {
 
     private final AuthService authService;
 
-    public MockAuthController(AuthService authService) {
+    public AuthController(AuthService authService) {
         this.authService = authService;
     }
 
@@ -36,7 +36,7 @@ public class MockAuthController {
     }
 
     @PostMapping("/login/mock")
-    public ResponseEntity<ApiResponse<AuthResponse>> generateMockJwtToken(
+    public ResponseEntity<ApiResponse<AuthResponse>> login(
             @RequestParam("username") @NotBlank(message = "username is required") String username,
             @RequestParam("tenantId") @NotBlank(message = "tenantId is required") String tenantId,
             @RequestParam("password") @NotBlank(message = "password is required") String password) {
@@ -45,7 +45,7 @@ public class MockAuthController {
     }
 
     @PostMapping("/login/asymmetric")
-    public ResponseEntity<ApiResponse<AuthResponse>> generateAsymmetricToken(
+    public ResponseEntity<ApiResponse<AuthResponse>> loginAsymmetric(
             @RequestParam("username") @NotBlank(message = "username is required") String username,
             @RequestParam("tenantId") @NotBlank(message = "tenantId is required") String tenantId,
             @RequestParam("password") @NotBlank(message = "password is required") String password) {

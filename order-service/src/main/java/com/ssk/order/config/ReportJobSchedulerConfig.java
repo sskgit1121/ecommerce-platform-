@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Polls for SUBMITTED report jobs every 15s. Same shape as inventory's
- * HoldExpirySchedulerConfig — one scheduler per service that owns the work.
+ * InventoryHoldSchedulerConfig — one scheduler per service that owns the work.
  */
 @Configuration
 public class ReportJobSchedulerConfig {

@@ -52,14 +52,14 @@ class OrderServiceTest {
 
         when(productClient.getProductById("p1"))
                 .thenReturn(ApiResponse.ok(new ProductClient.ProductResponse("p1", "Phone", BigDecimal.TEN, "Desc")));
-        when(inventoryClient.isInStock("SKU-1", 2)).thenReturn(ApiResponse.ok(true));
+        when(inventoryClient.isInventoryAvailable("SKU-1", 2)).thenReturn(ApiResponse.ok(true));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
 
         OrderResponse response = orderService.placeOrder(request);
 
         assertEquals("CONFIRMED", response.status());
         assertEquals(BigDecimal.valueOf(20), response.totalPrice());
-        verify(inventoryClient).deductStock("SKU-1", 2);
+        verify(inventoryClient).deductInventory("SKU-1", 2);
         verify(paymentClient).processPayment(any());
         verify(shipmentClient).createShipment(any());
         verify(eventBus).publish(eq("order.placed"), any());
@@ -72,11 +72,11 @@ class OrderServiceTest {
 
         when(productClient.getProductById("p1"))
                 .thenReturn(ApiResponse.ok(new ProductClient.ProductResponse("p1", "Phone", BigDecimal.TEN, "Desc")));
-        when(inventoryClient.isInStock("SKU-1", 3)).thenReturn(ApiResponse.ok(true));
+        when(inventoryClient.isInventoryAvailable("SKU-1", 3)).thenReturn(ApiResponse.ok(true));
         when(paymentClient.processPayment(any())).thenThrow(new IllegalStateException("Payment declined"));
 
         assertThrows(IllegalStateException.class, () -> orderService.placeOrder(request));
-        verify(inventoryClient).deductStock("SKU-1", 3);
-        verify(inventoryClient).restoreStock(eq("SKU-1"), eq(3));
+        verify(inventoryClient).deductInventory("SKU-1", 3);
+        verify(inventoryClient).restoreInventory(eq("SKU-1"), eq(3));
     }
 }

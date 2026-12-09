@@ -121,3 +121,30 @@ service method (transactional, domain exceptions) → controller method with
   filters as needed.
 - **JSON structured logging** not enabled (12-factor XI partial).
 - **No distributed tracing** (Micrometer/Zipkin) — worth adding for saga debugging.
+
+## 7. Naming Conventions (enforced)
+
+One term per concept, everywhere — controller, service, entity, variable:
+
+- **Domain term is `inventory`** (entity/table `t_inventory`) — never "stock"
+  in identifiers. Exception: the English word "stock" is fine in log messages
+  and docs prose.
+- **CRUD verbs:** `createX`, `getXById`, `getAllXs`, `updateX`, `deleteX`.
+  Business verbs allowed where they carry meaning (`placeOrder`,
+  `processPayment`, `refundPayment`, `deductInventory`, `approveReturn`).
+- **No abbreviations in identifiers:** `skuCode` (not `sku`), `quantity`
+  (not `qty`), `tenantId` (not `tid`).
+- **Async jobs:** entity `XxxJob` → methods `createXxxJob`,
+  `getXxxJobStatus`, `getXxxJobHistory`, `downloadXxxJob`.
+- **Holds:** entity `InventoryHold` → `createInventoryHold`,
+  `confirmInventoryHold`, `releaseInventoryHold`, `getAllInventoryHolds`.
+- **Rule engine:** entity `DiscountRule` → `createDiscountRule`,
+  `getAllDiscountRules`, `deactivateDiscountRule` (never bare `Rule`).
+- **Class suffixes:** `*Controller`, `*Service`/`*ServiceImpl`,
+  `*Repository`, `*Request`/`*Response` DTOs in `dto/`, entities in `model/`.
+- **Schedulers/workers:** `<Domain>SchedulerConfig` (bean wiring) +
+  `<Domain>ExpiryService|Processor` (scan) + `<Domain>Worker` (per-item
+  `REQUIRES_NEW` transaction).
+- **No "Mock"/"Test"/"Temp" names in production code** — `AuthController`
+  (was `MockAuthController`), `/login/mock` endpoint path is the only
+  remaining mock reference (deliberate dev-login route).

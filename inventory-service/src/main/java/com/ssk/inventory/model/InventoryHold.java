@@ -8,17 +8,17 @@ import java.time.Instant;
 import org.hibernate.annotations.Filter;
 
 /**
- * Temporary stock reservation ("seat hold") — quantity is set aside for a
+ * Temporary inventory reservation ("seat hold") — quantity is set aside for a
  * limited time; the holder must confirm (deduct) or release before expiry.
- * Mirrors the BookMyShow seat-lock pattern on top of inventory stock.
+ * Mirrors the BookMyShow seat-lock pattern on top of inventory levels.
  */
 @Entity
-@Table(name = "t_stock_holds", indexes = {
-        @Index(name = "idx_stock_holds_tenant", columnList = "tenant_id"),
-        @Index(name = "idx_stock_holds_status_expiry", columnList = "status,expires_at")
+@Table(name = "t_inventory_holds", indexes = {
+        @Index(name = "idx_inventory_holds_tenant", columnList = "tenant_id"),
+        @Index(name = "idx_inventory_holds_status_expiry", columnList = "status,expires_at")
 })
 @Filter(name = "tenantFilter", condition = "tenant_id = :tenantId")
-public class StockHold {
+public class InventoryHold {
 
     public enum Status {
         HELD, CONFIRMED, RELEASED, EXPIRED
@@ -51,7 +51,7 @@ public class StockHold {
     public void autoAssignTenantContext() {
         String currentTenant = TenantContext.requireTenantId();
         if (this.tenantId != null && !this.tenantId.isBlank() && !this.tenantId.equals(currentTenant)) {
-            throw new IllegalStateException("Cannot create stock hold for another tenant");
+            throw new IllegalStateException("Cannot create inventory hold for another tenant");
         }
         this.tenantId = currentTenant;
         if (this.createdAt == null) {

@@ -2,7 +2,7 @@ package com.ssk.inventory.service;
 
 import com.ssk.inventory.dto.InventoryRequest;
 import com.ssk.inventory.dto.InventoryResponse;
-import com.ssk.inventory.dto.StockHoldResponse;
+import com.ssk.inventory.dto.InventoryHoldResponse;
 
 import java.util.List;
 
@@ -10,21 +10,21 @@ public interface InventoryService {
 
     InventoryResponse createInventory(InventoryRequest request);
 
-    boolean isInStock(String skuCode, int quantity);
+    boolean isInventoryAvailable(String skuCode, int quantity);
 
     List<InventoryResponse> getAllInventory();
 
-    InventoryResponse deductStock(String skuCode, Integer quantity);
+    InventoryResponse deductInventory(String skuCode, Integer quantity);
 
-    InventoryResponse restoreStock(String skuCode, Integer quantity);
+    InventoryResponse restoreInventory(String skuCode, Integer quantity);
 
-    InventoryResponse adjustStock(InventoryRequest request);
+    InventoryResponse updateInventory(InventoryRequest request);
 
-    StockHoldResponse createHold(String skuCode, int quantity, long ttlSeconds);
+    InventoryHoldResponse createInventoryHold(String skuCode, int quantity, long ttlSeconds);
 
-    StockHoldResponse confirmHold(Long holdId);
+    InventoryHoldResponse confirmInventoryHold(Long inventoryHoldId);
 
-    StockHoldResponse releaseHold(Long holdId);
+    InventoryHoldResponse releaseInventoryHold(Long inventoryHoldId);
 
-    java.util.List<StockHoldResponse> getAllHolds();
+    java.util.List<InventoryHoldResponse> getAllInventoryHolds();
 }

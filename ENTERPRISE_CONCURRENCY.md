@@ -75,7 +75,7 @@ survive production."
 ## 2b. Concurrency Patterns Implemented This Iteration
 
 ### Seat-hold / temporary stock reservation (BookMyShow pattern) — ✅ IMPLEMENTED
-- `t_stock_holds` + `heldQuantity` + `@Version` on `t_inventory`.
+- `t_inventory_holds` + `heldQuantity` + `@Version` on `t_inventory`.
 - `POST /api/v1/erp/inventory/hold/{sku}/{qty}?ttlSeconds=` reserves stock
   without deducting it; `available = quantity - heldQuantity` drives
   `GET /check` and hold creation.
@@ -93,9 +93,9 @@ survive production."
 - `SimpleTaskScheduler` (common-security): `PriorityBlockingQueue`-backed
   delayed/periodic task execution — the same structure as
   `ScheduledThreadPoolExecutor`, built from primitives for auditability.
-- `HoldExpirySchedulerConfig` sweeps every 30s; `HoldExpiryService` scans
+- `InventoryHoldSchedulerConfig` sweeps every 30s; `InventoryHoldExpiryService` scans
   **without** tenant context (Hibernate filter disabled → sees all tenants),
-  then `StockHoldExpiryWorker.expireOne` runs per-hold `REQUIRES_NEW`
+  then `InventoryHoldExpiryWorker.expireOne` runs per-hold `REQUIRES_NEW`
   transactions with the correct tenant bound.
 - **Subtle bug found & fixed during verification:** `TenantContext` was
   cleared in a `finally` *before* the transaction committed — entity

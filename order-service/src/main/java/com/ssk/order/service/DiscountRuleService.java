@@ -7,9 +7,9 @@ import java.util.List;
 
 public interface DiscountRuleService {
 
-    DiscountRuleResponse createRule(DiscountRuleRequest request);
+    DiscountRuleResponse createDiscountRule(DiscountRuleRequest request);
 
-    List<DiscountRuleResponse> getAllRules();
+    List<DiscountRuleResponse> getAllDiscountRules();
 
-    DiscountRuleResponse deactivateRule(Long id);
+    DiscountRuleResponse deactivateDiscountRule(Long id);
 }

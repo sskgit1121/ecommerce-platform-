@@ -11,11 +11,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface InventoryClient {
 
     @GetMapping("/api/v1/erp/inventory/check")
-    ApiResponse<Boolean> isInStock(@RequestParam("skuCode") String skuCode, @RequestParam("quantity") int quantity);
+    ApiResponse<Boolean> isInventoryAvailable(@RequestParam("skuCode") String skuCode, @RequestParam("quantity") int quantity);
 
-    @PostMapping("/api/v1/erp/inventory/deduct/{sku}/{quantity}")
-    ApiResponse<Object> deductStock(@PathVariable("sku") String sku, @PathVariable("quantity") int quantity);
+    @PostMapping("/api/v1/erp/inventory/deduct/{skuCode}/{quantity}")
+    ApiResponse<Object> deductInventory(@PathVariable("skuCode") String skuCode, @PathVariable("quantity") int quantity);
 
-    @PostMapping("/api/v1/erp/inventory/restore/{sku}/{quantity}")
-    ApiResponse<Object> restoreStock(@PathVariable("sku") String sku, @PathVariable("quantity") int quantity);
+    @PostMapping("/api/v1/erp/inventory/restore/{skuCode}/{quantity}")
+    ApiResponse<Object> restoreInventory(@PathVariable("skuCode") String skuCode, @PathVariable("quantity") int quantity);
 }

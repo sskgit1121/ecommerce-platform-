@@ -8,14 +8,14 @@ import org.springframework.data.domain.Pageable;
 public interface ReportJobService {
 
     /** Submit an async report job. Returns 202-style response with jobToken. */
-    ReportJobResponse requestReport(ReportJob.ReportType reportType);
+    ReportJobResponse createReportJob(ReportJob.ReportType reportType);
 
-    ReportJobResponse getStatus(String jobToken);
+    ReportJobResponse getReportJobStatus(String jobToken);
 
-    Page<ReportJobResponse> getHistory(Pageable pageable);
+    Page<ReportJobResponse> getReportJobHistory(Pageable pageable);
 
     /** Returns PDF bytes for a COMPLETED job; increments downloadCount. */
-    ReportJob download(String jobToken);
+    ReportJob downloadReportJob(String jobToken);
 
     /** Scheduler entry — processes all SUBMITTED jobs across tenants. */
     int processPendingJobs();

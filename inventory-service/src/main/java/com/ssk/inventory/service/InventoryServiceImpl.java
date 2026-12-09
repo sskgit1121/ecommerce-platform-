@@ -6,11 +6,11 @@ import com.ssk.exception.ConflictException;
 import com.ssk.exception.NotFoundException;
 import com.ssk.inventory.dto.InventoryRequest;
 import com.ssk.inventory.dto.InventoryResponse;
-import com.ssk.inventory.dto.StockHoldResponse;
+import com.ssk.inventory.dto.InventoryHoldResponse;
 import com.ssk.inventory.model.Inventory;
-import com.ssk.inventory.model.StockHold;
+import com.ssk.inventory.model.InventoryHold;
 import com.ssk.inventory.repository.InventoryRepository;
-import com.ssk.inventory.repository.StockHoldRepository;
+import com.ssk.inventory.repository.InventoryHoldRepository;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,12 +22,12 @@ import java.util.List;
 public class InventoryServiceImpl implements InventoryService {
 
     private final InventoryRepository inventoryRepository;
-    private final StockHoldRepository stockHoldRepository;
+    private final InventoryHoldRepository inventoryHoldRepository;
 
     public InventoryServiceImpl(InventoryRepository inventoryRepository,
-                                StockHoldRepository stockHoldRepository) {
+                                InventoryHoldRepository inventoryHoldRepository) {
         this.inventoryRepository = inventoryRepository;
-        this.stockHoldRepository = stockHoldRepository;
+        this.inventoryHoldRepository = inventoryHoldRepository;
     }
 
     @Override
@@ -46,7 +46,7 @@ public class InventoryServiceImpl implements InventoryService {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean isInStock(String skuCode, int quantity) {
+    public boolean isInventoryAvailable(String skuCode, int quantity) {
         if (quantity < 0) {
             throw new BadRequestException("Quantity cannot be negative");
         }
@@ -66,29 +66,29 @@ public class InventoryServiceImpl implements InventoryService {
 
     @Override
     @Transactional
-    public InventoryResponse deductStock(String skuCode, Integer quantity) {
-        return updateStockDelta(skuCode, -requirePositive(quantity));
+    public InventoryResponse deductInventory(String skuCode, Integer quantity) {
+        return updateInventoryDelta(skuCode, -requirePositive(quantity));
     }
 
     @Override
     @Transactional
-    public InventoryResponse restoreStock(String skuCode, Integer quantity) {
-        return updateStockDelta(skuCode, requirePositive(quantity));
+    public InventoryResponse restoreInventory(String skuCode, Integer quantity) {
+        return updateInventoryDelta(skuCode, requirePositive(quantity));
     }
 
     @Override
     @Transactional
-    public InventoryResponse adjustStock(InventoryRequest request) {
+    public InventoryResponse updateInventory(InventoryRequest request) {
         Inventory existing = findTenantInventory(request.skuCode());
         existing.setQuantity(request.quantity());
         return InventoryResponse.from(inventoryRepository.save(existing));
     }
 
-    private InventoryResponse updateStockDelta(String skuCode, int delta) {
+    private InventoryResponse updateInventoryDelta(String skuCode, int delta) {
         Inventory inventory = findTenantInventory(skuCode);
         int updatedQty = inventory.getQuantity() + delta;
         if (updatedQty < 0) {
-            throw new ConflictException("Insufficient stock level for SKU: " + skuCode);
+            throw new ConflictException("Insufficient inventory for SKU: " + skuCode);
         }
         inventory.setQuantity(updatedQty);
         return InventoryResponse.from(inventoryRepository.save(inventory));
@@ -96,93 +96,93 @@ public class InventoryServiceImpl implements InventoryService {
 
     @Override
     @Transactional
-    public StockHoldResponse createHold(String skuCode, int quantity, long ttlSeconds) {
-        int qty = requirePositive(quantity);
+    public InventoryHoldResponse createInventoryHold(String skuCode, int quantity, long ttlSeconds) {
+        int requestedQuantity = requirePositive(quantity);
         long ttl = ttlSeconds > 0 ? ttlSeconds : 300;
         for (int attempt = 0; attempt < 3; attempt++) {
             try {
                 Inventory inventory = findTenantInventory(skuCode);
                 int available = inventory.getQuantity() - inventory.getHeldQuantity();
-                if (available < qty) {
-                    throw new ConflictException("Insufficient available stock for SKU: " + skuCode
-                            + " (available=" + available + ", requested=" + qty + ")");
+                if (available < requestedQuantity) {
+                    throw new ConflictException("Insufficient available inventory for SKU: " + skuCode
+                            + " (available=" + available + ", requested=" + requestedQuantity + ")");
                 }
-                inventory.setHeldQuantity(inventory.getHeldQuantity() + qty);
+                inventory.setHeldQuantity(inventory.getHeldQuantity() + requestedQuantity);
                 inventoryRepository.save(inventory);
 
-                StockHold hold = new StockHold();
-                hold.setSkuCode(skuCode);
-                hold.setQuantity(qty);
-                hold.setExpiresAt(Instant.now().plusSeconds(ttl));
-                return StockHoldResponse.from(stockHoldRepository.save(hold));
+                InventoryHold inventoryHold = new InventoryHold();
+                inventoryHold.setSkuCode(skuCode);
+                inventoryHold.setQuantity(requestedQuantity);
+                inventoryHold.setExpiresAt(Instant.now().plusSeconds(ttl));
+                return InventoryHoldResponse.from(inventoryHoldRepository.save(inventoryHold));
             } catch (ObjectOptimisticLockingFailureException ex) {
                 if (attempt == 2) {
-                    throw new ConflictException("Concurrent stock update — please retry");
+                    throw new ConflictException("Concurrent inventory update — please retry");
                 }
             }
         }
-        throw new ConflictException("Concurrent stock update — please retry");
+        throw new ConflictException("Concurrent inventory update — please retry");
     }
 
     @Override
     @Transactional
-    public StockHoldResponse confirmHold(Long holdId) {
-        StockHold hold = requireActiveHold(holdId);
-        adjustHeldAndStock(hold, -hold.getQuantity(), -hold.getQuantity());
-        hold.setStatus(StockHold.Status.CONFIRMED);
-        return StockHoldResponse.from(stockHoldRepository.save(hold));
+    public InventoryHoldResponse confirmInventoryHold(Long inventoryHoldId) {
+        InventoryHold inventoryHold = requireActiveInventoryHold(inventoryHoldId);
+        adjustHeldQuantityAndInventory(inventoryHold, -inventoryHold.getQuantity(), -inventoryHold.getQuantity());
+        inventoryHold.setStatus(InventoryHold.Status.CONFIRMED);
+        return InventoryHoldResponse.from(inventoryHoldRepository.save(inventoryHold));
     }
 
     @Override
     @Transactional
-    public StockHoldResponse releaseHold(Long holdId) {
-        StockHold hold = requireActiveHold(holdId);
-        adjustHeldAndStock(hold, -hold.getQuantity(), 0);
-        hold.setStatus(StockHold.Status.RELEASED);
-        return StockHoldResponse.from(stockHoldRepository.save(hold));
+    public InventoryHoldResponse releaseInventoryHold(Long inventoryHoldId) {
+        InventoryHold inventoryHold = requireActiveInventoryHold(inventoryHoldId);
+        adjustHeldQuantityAndInventory(inventoryHold, -inventoryHold.getQuantity(), 0);
+        inventoryHold.setStatus(InventoryHold.Status.RELEASED);
+        return InventoryHoldResponse.from(inventoryHoldRepository.save(inventoryHold));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<StockHoldResponse> getAllHolds() {
-        return stockHoldRepository.findAllByTenantId(TenantContext.requireTenantId()).stream()
-                .map(StockHoldResponse::from)
+    public List<InventoryHoldResponse> getAllInventoryHolds() {
+        return inventoryHoldRepository.findAllByTenantId(TenantContext.requireTenantId()).stream()
+                .map(InventoryHoldResponse::from)
                 .toList();
     }
 
-    private StockHold requireActiveHold(Long holdId) {
-        StockHold hold = stockHoldRepository
-                .findByIdAndTenantId(holdId, TenantContext.requireTenantId())
-                .orElseThrow(() -> new NotFoundException("Stock hold not found with id: " + holdId));
-        if (hold.getStatus() != StockHold.Status.HELD) {
-            throw new ConflictException("Stock hold " + holdId + " is already " + hold.getStatus());
+    private InventoryHold requireActiveInventoryHold(Long inventoryHoldId) {
+        InventoryHold inventoryHold = inventoryHoldRepository
+                .findByIdAndTenantId(inventoryHoldId, TenantContext.requireTenantId())
+                .orElseThrow(() -> new NotFoundException("Inventory inventoryHold not found with id: " + inventoryHoldId));
+        if (inventoryHold.getStatus() != InventoryHold.Status.HELD) {
+            throw new ConflictException("Inventory hold " + inventoryHoldId + " is already " + inventoryHold.getStatus());
         }
-        if (hold.getExpiresAt().isBefore(Instant.now())) {
-            throw new ConflictException("Stock hold " + holdId + " has expired");
+        if (inventoryHold.getExpiresAt().isBefore(Instant.now())) {
+            throw new ConflictException("Inventory hold " + inventoryHoldId + " has expired");
         }
-        return hold;
+        return inventoryHold;
     }
 
-    /** heldDelta applies to heldQuantity; stockDelta applies to sellable quantity. */
-    private void adjustHeldAndStock(StockHold hold, int heldDelta, int stockDelta) {
+    /** heldQuantityDelta applies to heldQuantity; inventoryDelta applies to sellable quantity. */
+    private void adjustHeldQuantityAndInventory(InventoryHold inventoryHold, int heldQuantityDelta, int inventoryDelta) {
         for (int attempt = 0; attempt < 3; attempt++) {
             try {
-                Inventory inventory = findTenantInventory(hold.getSkuCode());
-                inventory.setHeldQuantity(inventory.getHeldQuantity() + heldDelta);
-                int newQty = inventory.getQuantity() + stockDelta;
-                if (newQty < 0) {
-                    throw new ConflictException("Insufficient stock to confirm hold for SKU: " + hold.getSkuCode());
+                Inventory inventory = findTenantInventory(inventoryHold.getSkuCode());
+                inventory.setHeldQuantity(inventory.getHeldQuantity() + heldQuantityDelta);
+                int newQuantity = inventory.getQuantity() + inventoryDelta;
+                if (newQuantity < 0) {
+                    throw new ConflictException("Insufficient inventory to confirm inventoryHold for SKU: " + inventoryHold.getSkuCode());
                 }
-                inventory.setQuantity(newQty);
+                inventory.setQuantity(newQuantity);
                 inventoryRepository.save(inventory);
                 return;
             } catch (ObjectOptimisticLockingFailureException ex) {
                 if (attempt == 2) {
-                    throw new ConflictException("Concurrent stock update — please retry");
+                    throw new ConflictException("Concurrent inventory update — please retry");
                 }
             }
         }
-        throw new ConflictException("Concurrent stock update — please retry");
+        throw new ConflictException("Concurrent inventory update — please retry");
     }
 
     private Inventory findTenantInventory(String skuCode) {

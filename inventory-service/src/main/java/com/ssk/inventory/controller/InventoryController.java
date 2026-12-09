@@ -3,7 +3,7 @@ package com.ssk.inventory.controller;
 import com.ssk.dto.ApiResponse;
 import com.ssk.inventory.dto.InventoryRequest;
 import com.ssk.inventory.dto.InventoryResponse;
-import com.ssk.inventory.dto.StockHoldResponse;
+import com.ssk.inventory.dto.InventoryHoldResponse;
 import com.ssk.inventory.service.InventoryService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -40,69 +40,69 @@ public class InventoryController {
                 .body(ApiResponse.created("Inventory created", inventoryService.createInventory(request)));
     }
 
-    @PostMapping("/deduct/{sku}/{quantity}")
+    @PostMapping("/deduct/{skuCode}/{quantity}")
     @PreAuthorize("hasAnyAuthority('inventory:write', 'internal:service')")
     public ResponseEntity<ApiResponse<InventoryResponse>> deductInventory(
-            @PathVariable("sku") @NotBlank(message = "SKU is required") String sku,
+            @PathVariable("skuCode") @NotBlank(message = "SKU is required") String skuCode,
             @PathVariable("quantity") @Min(value = 1, message = "Quantity must be at least 1") Integer quantity) {
-        return ResponseEntity.ok(ApiResponse.ok("Stock deducted", inventoryService.deductStock(sku, quantity)));
+        return ResponseEntity.ok(ApiResponse.ok("Inventory deducted", inventoryService.deductInventory(skuCode, quantity)));
     }
 
-    @PostMapping("/restore/{sku}/{quantity}")
+    @PostMapping("/restore/{skuCode}/{quantity}")
     @PreAuthorize("hasAnyAuthority('inventory:write', 'internal:service')")
     public ResponseEntity<ApiResponse<InventoryResponse>> restoreInventory(
-            @PathVariable("sku") @NotBlank(message = "SKU is required") String sku,
+            @PathVariable("skuCode") @NotBlank(message = "SKU is required") String skuCode,
             @PathVariable("quantity") @Min(value = 1, message = "Quantity must be at least 1") Integer quantity) {
-        return ResponseEntity.ok(ApiResponse.ok("Stock restored", inventoryService.restoreStock(sku, quantity)));
+        return ResponseEntity.ok(ApiResponse.ok("Inventory restored", inventoryService.restoreInventory(skuCode, quantity)));
     }
 
     @GetMapping("/check")
     @PreAuthorize("hasAnyAuthority('inventory:read', 'internal:service')")
-    public ResponseEntity<ApiResponse<Boolean>> isInStock(
+    public ResponseEntity<ApiResponse<Boolean>> isInventoryAvailable(
             @RequestParam("skuCode") @NotBlank(message = "skuCode is required") String skuCode,
             @RequestParam("quantity") @Min(value = 0, message = "Quantity cannot be negative") int quantity) {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.isInStock(skuCode, quantity)));
+        return ResponseEntity.ok(ApiResponse.ok(inventoryService.isInventoryAvailable(skuCode, quantity)));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('inventory:read', 'internal:service')")
-    public ResponseEntity<ApiResponse<List<InventoryResponse>>> fetchAllStock() {
+    public ResponseEntity<ApiResponse<List<InventoryResponse>>> getAllInventory() {
         return ResponseEntity.ok(ApiResponse.ok(inventoryService.getAllInventory()));
     }
 
     @PostMapping("/adjust")
     @PreAuthorize("hasAnyAuthority('inventory:write', 'internal:service')")
-    public ResponseEntity<ApiResponse<InventoryResponse>> modifyStock(@Valid @RequestBody InventoryRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok("Stock adjusted", inventoryService.adjustStock(request)));
+    public ResponseEntity<ApiResponse<InventoryResponse>> updateInventory(@Valid @RequestBody InventoryRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Inventory adjusted", inventoryService.updateInventory(request)));
     }
 
-    @PostMapping("/hold/{sku}/{quantity}")
+    @PostMapping("/hold/{skuCode}/{quantity}")
     @PreAuthorize("hasAnyAuthority('inventory:write', 'internal:service')")
-    public ResponseEntity<ApiResponse<StockHoldResponse>> createHold(
-            @PathVariable("sku") @NotBlank(message = "SKU is required") String sku,
+    public ResponseEntity<ApiResponse<InventoryHoldResponse>> createInventoryHold(
+            @PathVariable("skuCode") @NotBlank(message = "SKU is required") String skuCode,
             @PathVariable("quantity") @Min(value = 1, message = "Quantity must be at least 1") Integer quantity,
             @RequestParam(value = "ttlSeconds", defaultValue = "300") long ttlSeconds) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.created("Stock held", inventoryService.createHold(sku, quantity, ttlSeconds)));
+                .body(ApiResponse.created("Inventory held", inventoryService.createInventoryHold(skuCode, quantity, ttlSeconds)));
     }
 
     @PostMapping("/hold/{id}/confirm")
     @PreAuthorize("hasAnyAuthority('inventory:write', 'internal:service')")
-    public ResponseEntity<ApiResponse<StockHoldResponse>> confirmHold(@PathVariable("id") Long id) {
-        return ResponseEntity.ok(ApiResponse.ok("Hold confirmed, stock deducted",
-                inventoryService.confirmHold(id)));
+    public ResponseEntity<ApiResponse<InventoryHoldResponse>> confirmInventoryHold(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(ApiResponse.ok("Hold confirmed, inventory deducted",
+                inventoryService.confirmInventoryHold(id)));
     }
 
     @PostMapping("/hold/{id}/release")
     @PreAuthorize("hasAnyAuthority('inventory:write', 'internal:service')")
-    public ResponseEntity<ApiResponse<StockHoldResponse>> releaseHold(@PathVariable("id") Long id) {
+    public ResponseEntity<ApiResponse<InventoryHoldResponse>> releaseInventoryHold(@PathVariable("id") Long id) {
         return ResponseEntity.ok(ApiResponse.ok("Hold released",
-                inventoryService.releaseHold(id)));
+                inventoryService.releaseInventoryHold(id)));
     }
 
     @GetMapping("/holds")
     @PreAuthorize("hasAnyAuthority('inventory:read', 'internal:service')")
-    public ResponseEntity<ApiResponse<List<StockHoldResponse>>> getAllHolds() {
-        return ResponseEntity.ok(ApiResponse.ok(inventoryService.getAllHolds()));
+    public ResponseEntity<ApiResponse<List<InventoryHoldResponse>>> getAllInventoryHolds() {
+        return ResponseEntity.ok(ApiResponse.ok(inventoryService.getAllInventoryHolds()));
     }
 }

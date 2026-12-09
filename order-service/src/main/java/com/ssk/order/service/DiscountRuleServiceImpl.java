@@ -25,7 +25,7 @@ public class DiscountRuleServiceImpl implements DiscountRuleService {
 
     @Override
     @Transactional
-    public DiscountRuleResponse createRule(DiscountRuleRequest request) {
+    public DiscountRuleResponse createDiscountRule(DiscountRuleRequest request) {
         DiscountRule rule = new DiscountRule();
         rule.setName(request.name());
         rule.setSkuCode(request.skuCode());
@@ -39,7 +39,7 @@ public class DiscountRuleServiceImpl implements DiscountRuleService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<DiscountRuleResponse> getAllRules() {
+    public List<DiscountRuleResponse> getAllDiscountRules() {
         return discountRuleRepository.findAllByTenantId(TenantContext.requireTenantId()).stream()
                 .map(DiscountRuleResponse::from)
                 .toList();
@@ -47,7 +47,7 @@ public class DiscountRuleServiceImpl implements DiscountRuleService {
 
     @Override
     @Transactional
-    public DiscountRuleResponse deactivateRule(Long id) {
+    public DiscountRuleResponse deactivateDiscountRule(Long id) {
         DiscountRule rule = discountRuleRepository
                 .findByIdAndTenantId(id, TenantContext.requireTenantId())
                 .orElseThrow(() -> new NotFoundException("Discount rule not found with id: " + id));

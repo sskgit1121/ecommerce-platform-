@@ -35,7 +35,7 @@ public class ReportJobServiceImpl implements ReportJobService {
 
     @Override
     @Transactional
-    public ReportJobResponse requestReport(ReportJob.ReportType reportType) {
+    public ReportJobResponse createReportJob(ReportJob.ReportType reportType) {
         String tenantId = TenantContext.requireTenantId();
         ReportJob job = new ReportJob();
         job.setJobToken(UUID.randomUUID().toString());
@@ -47,13 +47,13 @@ public class ReportJobServiceImpl implements ReportJobService {
 
     @Override
     @Transactional(readOnly = true)
-    public ReportJobResponse getStatus(String jobToken) {
+    public ReportJobResponse getReportJobStatus(String jobToken) {
         return ReportJobResponse.from(requireJob(jobToken));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ReportJobResponse> getHistory(Pageable pageable) {
+    public Page<ReportJobResponse> getReportJobHistory(Pageable pageable) {
         return reportJobRepository
                 .findAllByTenantIdOrderByCreatedAtDesc(TenantContext.requireTenantId(), pageable)
                 .map(ReportJobResponse::from);
@@ -61,7 +61,7 @@ public class ReportJobServiceImpl implements ReportJobService {
 
     @Override
     @Transactional
-    public ReportJob download(String jobToken) {
+    public ReportJob downloadReportJob(String jobToken) {
         ReportJob job = requireJob(jobToken);
         if (job.getStatus() != ReportJob.Status.COMPLETED || job.getFileData() == null) {
             throw new ConflictException("Report job " + jobToken + " is not ready (status=" + job.getStatus() + ")");

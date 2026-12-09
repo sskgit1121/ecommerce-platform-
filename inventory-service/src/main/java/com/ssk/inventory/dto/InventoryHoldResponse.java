@@ -1,20 +1,20 @@
 package com.ssk.inventory.dto;
 
-import com.ssk.inventory.model.StockHold;
+import com.ssk.inventory.model.InventoryHold;
 
 import java.time.Instant;
 
-public record StockHoldResponse(
+public record InventoryHoldResponse(
         Long id,
         String tenantId,
         String skuCode,
         Integer quantity,
-        StockHold.Status status,
+        InventoryHold.Status status,
         Instant expiresAt,
         Instant createdAt
 ) {
-    public static StockHoldResponse from(StockHold hold) {
-        return new StockHoldResponse(
+    public static InventoryHoldResponse from(InventoryHold hold) {
+        return new InventoryHoldResponse(
                 hold.getId(),
                 hold.getTenantId(),
                 hold.getSkuCode(),

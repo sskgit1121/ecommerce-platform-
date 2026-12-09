@@ -24,21 +24,21 @@ public class PricingController {
 
     @PostMapping
     @PreAuthorize("hasAnyAuthority('order:write', 'internal:service')")
-    public ResponseEntity<ApiResponse<DiscountRuleResponse>> createRule(@Valid @RequestBody DiscountRuleRequest request) {
+    public ResponseEntity<ApiResponse<DiscountRuleResponse>> createDiscountRule(@Valid @RequestBody DiscountRuleRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.created("Discount rule created", discountRuleService.createRule(request)));
+                .body(ApiResponse.created("Discount rule created", discountRuleService.createDiscountRule(request)));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('order:read', 'internal:service')")
-    public ResponseEntity<ApiResponse<List<DiscountRuleResponse>>> getAllRules() {
-        return ResponseEntity.ok(ApiResponse.ok(discountRuleService.getAllRules()));
+    public ResponseEntity<ApiResponse<List<DiscountRuleResponse>>> getAllDiscountRules() {
+        return ResponseEntity.ok(ApiResponse.ok(discountRuleService.getAllDiscountRules()));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('order:write', 'internal:service')")
-    public ResponseEntity<ApiResponse<DiscountRuleResponse>> deactivateRule(@PathVariable("id") Long id) {
+    public ResponseEntity<ApiResponse<DiscountRuleResponse>> deactivateDiscountRule(@PathVariable("id") Long id) {
         return ResponseEntity.ok(ApiResponse.ok("Discount rule deactivated",
-                discountRuleService.deactivateRule(id)));
+                discountRuleService.deactivateDiscountRule(id)));
     }
 }

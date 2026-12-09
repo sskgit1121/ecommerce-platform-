@@ -91,7 +91,7 @@ public class ReturnServiceImpl implements ReturnService {
         }
 
         try {
-            inventoryClient.restoreStock(order.getSkuCode(), order.getQuantity());
+            inventoryClient.restoreInventory(order.getSkuCode(), order.getQuantity());
         } catch (RuntimeException ex) {
             log.warn("Refund succeeded but inventory restore failed for order {}: {}",
                     order.getOrderNumber(), ex.getMessage());

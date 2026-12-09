@@ -109,7 +109,7 @@ Permissions follow `{domain}:read` / `{domain}:write` for domains:
    apply; the **highest** `discountPercent` wins. `totalPrice = subtotal × (1 − pct/100)`
    and the applied percent is stored on the order (`discount_percent`) and returned
    in `OrderResponse.discountPercent`.
-1. **Inventory** — `POST /api/v1/erp/inventory/deduct/{sku}/{qty}` (Feign + Resilience4j retry/circuit-breaker)
+1. **Inventory** — `POST /api/v1/erp/inventory/deduct/{skuCode}/{qty}` (Feign + Resilience4j retry/circuit-breaker)
 2. **Payment** — `POST /api/payments/process`
 3. **Persist order** — `orderRepository.save()`
 4. **Fulfillment (async-ish, failures logged)** — `POST /api/shipping`, `POST /api/notifications`
@@ -252,12 +252,12 @@ Base `/api/v1/erp/inventory`. JPA-backed; records `createdBy`/`updatedBy` from J
 - `201` → `InventoryResponse { id, tenantId, skuCode, quantity, createdBy, createdOn, updatedBy, updatedOn }`
 - `400` · `409` SKU already exists in tenant
 
-### `POST /api/v1/erp/inventory/deduct/{sku}/{quantity}` — `inventory:write`
-Atomic stock deduction. `quantity` path var ≥1.
+### `POST /api/v1/erp/inventory/deduct/{skuCode}/{quantity}` — `inventory:write`
+Atomic inventory deduction. `quantity` path var ≥1.
 - `200` → updated `InventoryResponse`
 - `404` SKU unknown in tenant · `409` insufficient stock
 
-### `POST /api/v1/erp/inventory/restore/{sku}/{quantity}` — `inventory:write`
+### `POST /api/v1/erp/inventory/restore/{skuCode}/{quantity}` — `inventory:write`
 Adds stock back (saga compensation).
 - `200` → updated `InventoryResponse` · `404` unknown SKU
 
@@ -272,11 +272,11 @@ Absolute stock set (same body as create).
 - `200` → updated `InventoryResponse` · `404` SKU unknown · `400` validation
 
 ### Stock holds (temporary reservation, BookMyShow-style) — `inventory:write` / `inventory:read`
-`Inventory` carries `heldQuantity` + `@Version` (optimistic lock). Holds live in `t_stock_holds` (`HELD → CONFIRMED | RELEASED | EXPIRED`); a scheduler sweeps expired holds every 30s and returns stock to available.
+`Inventory` carries `heldQuantity` + `@Version` (optimistic lock). Holds live in `t_inventory_holds` (`HELD → CONFIRMED | RELEASED | EXPIRED`); a scheduler sweeps expired holds every 30s and returns inventory to available.
 
-- `POST /hold/{sku}/{quantity}?ttlSeconds=` (default 300) → `201 StockHoldResponse { id, tenantId, skuCode, quantity, status, expiresAt, createdAt }`; `409` insufficient *available* stock or concurrent-update retries exhausted
-- `POST /hold/{id}/confirm` → `200` hold `CONFIRMED`, stock deducted, held released; `404` unknown · `409` already closed/expired
-- `POST /hold/{id}/release` → `200` hold `RELEASED`, held quantity freed (stock unchanged); same errors
+- `POST /hold/{skuCode}/{quantity}?ttlSeconds=` (default 300) → `201 InventoryHoldResponse { id, tenantId, skuCode, quantity, status, expiresAt, createdAt }`; `409` insufficient *available* inventory or concurrent-update retries exhausted
+- `POST /hold/{id}/confirm` → `200` hold `CONFIRMED`, inventory deducted, held released; `404` unknown · `409` already closed/expired
+- `POST /hold/{id}/release` → `200` hold `RELEASED`, held quantity freed (inventory unchanged); same errors
 - `GET /holds` — `inventory:read` → `200` list of all holds in tenant
 
 ---
@@ -333,7 +333,7 @@ flow — adapted: artifact bytes live in `t_report_jobs.file_data` (no S3), and
 Processing: `ReportJobSchedulerConfig` polls every 15s via `SimpleTaskScheduler`;
 `ReportJobWorker` runs each job in phased `REQUIRES_NEW` transactions
 (claim → generate → complete/fail) with the job's tenant bound — the same
-tenant-safe pattern as stock-hold expiry.
+tenant-safe pattern as inventory-hold expiry.
 
 ### Return / refund approval workflow — `/api/orders/returns`
 A small state machine (`PENDING → APPROVED | REJECTED`) implementing a
